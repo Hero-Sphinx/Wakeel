@@ -57,9 +57,10 @@
   color: var(--ink);
   background: var(--paper);
   border-radius: 22px 22px 0 0;
+  overflow: hidden;
   box-shadow: 0 -18px 40px -24px rgba(0, 0, 0, 0.6);
 }
-.room-log { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.room-log { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9d6cd transparent; padding: 1.1rem 1rem; display: flex; flex-direction: column; gap: 0.55rem; }
 .room-welcome { display: grid; gap: 0.85rem; }
 
 .msg { margin: 0; max-width: 84%; padding: 0.62rem 0.9rem; border-radius: 18px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
