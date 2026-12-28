@@ -1,0 +1,47 @@
+# Render Blueprint for the backend (free plan). Vercel serves the web app and proxies /api here.
+# Values marked sync: false are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: wakeel
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass        # deploy only after CI is green
+    envVars:
+      - key: WAKEEL_ROLE
+        value: all                       # one free instance runs both roles
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"   # fits the 512 MB free instance
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WAKEEL_CALL_TOKEN_SECRET
+        generateValue: true
+      - key: WAKEEL_PROXY_SECRET         # copy this value into the Vercel project's env
+        generateValue: true
+      - key: APP_URL                     # the Vercel address, e.g. https://wakeel.vercel.app
+        sync: false
+      - key: DATABASE_URL                # Neon direct (not -pooler) host: jdbc:postgresql://HOST/neondb?sslmode=require
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: DATABASE_POOL_SIZE
+        value: "3"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: WAKEEL_SEED_DEMO
+        value: "true"
+      - key: WAKEEL_DEMO_PASSWORD
+        sync: false
+      - key: WAKEEL_SECURE_COOKIE
+        value: "true"
+      - key: SMTP_USER                   # optional: empty logs emails instead of sending
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
