@@ -4,7 +4,7 @@
 .room {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   color: var(--cream);
   background:
     radial-gradient(40rem 26rem at 70% -10%, rgba(255, 214, 140, 0.16), transparent 65%),

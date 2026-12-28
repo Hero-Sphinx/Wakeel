@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, money, newId, weekdays } from "../api";
 import "@fontsource-variable/caveat";
 import "../chat.css";
+import { Rights } from "../Rights";
 
 type Business = {
   name: string;
@@ -224,6 +225,7 @@ export function Chat({ slug }: { slug: string }) {
           <button className="room-send" type="submit" disabled={busy || !draft.trim()} aria-label="Send" />
         </form>
       </section>
+      <Rights className="rights room-rights" />
     </main>
   );
 }
