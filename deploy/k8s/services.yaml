@@ -1,0 +1,48 @@
+# The scheduling, waitlist, approvals and owner services (gRPC), plus the email and reminder jobs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wakeel-services
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: wakeel-services }
+  template:
+    metadata:
+      labels: { app: wakeel-services }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: wakeel
+          image: wakeel:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: grpc, containerPort: 50051 }
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef: { name: wakeel-config }
+            - secretRef: { name: wakeel-secrets }
+          env:
+            - { name: WAKEEL_ROLE, value: services }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 40
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wakeel-services
+spec:
+  selector: { app: wakeel-services }
+  ports: [{ name: grpc, port: 50051, targetPort: grpc }]

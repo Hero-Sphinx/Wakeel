@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wakeel-config
+data:
+  DATABASE_URL: jdbc:postgresql://postgres:5432/wakeel
+  DATABASE_USER: wakeel
+  APP_URL: http://localhost:8080
+  WAKEEL_GRPC_PORT: "50051"
+  WAKEEL_SECURE_COOKIE: "false"
+  WAKEEL_SEED_DEMO: "true"
+  SMTP_HOST: ""
+  MAIL_FROM: ""

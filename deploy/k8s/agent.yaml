@@ -1,0 +1,48 @@
+# The chat agent and the dashboard API. It reaches bookings only through the services over gRPC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wakeel-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: wakeel-agent }
+  template:
+    metadata:
+      labels: { app: wakeel-agent }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: wakeel
+          image: wakeel:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef: { name: wakeel-config }
+            - secretRef: { name: wakeel-secrets }
+          env:
+            - { name: WAKEEL_ROLE, value: agent }
+            - { name: WAKEEL_GRPC_TARGET, value: "wakeel-services:50051" }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 40
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wakeel-agent
+spec:
+  selector: { app: wakeel-agent }
+  ports: [{ name: http, port: 8080, targetPort: http }]

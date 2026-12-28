@@ -1,0 +1,10 @@
+# kubectl apply -k deploy/k8s, after creating the wakeel-secrets Secret (see secret.example.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wakeel
+resources:
+  - namespace.yaml
+  - config.yaml
+  - postgres.yaml
+  - services.yaml
+  - agent.yaml
