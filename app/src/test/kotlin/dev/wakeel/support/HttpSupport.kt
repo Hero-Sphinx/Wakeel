@@ -18,6 +18,8 @@ class Http(server: EmbeddedServer) {
     private val client = HttpClient.newHttpClient()
     private val mapper = ObjectMapper()
     var cookie: String? = null
+    /** Sent with every request, e.g. the proxy's headers. */
+    val headers = mutableMapOf<String, String>()
 
     fun get(path: String) = send(HttpRequest.newBuilder(URI.create(base + path)).GET())
     fun post(path: String, body: Any? = null, headers: Map<String, String> = emptyMap()): Res {
@@ -38,6 +40,7 @@ class Http(server: EmbeddedServer) {
 
     private fun send(b: HttpRequest.Builder): Res {
         cookie?.let { b.header("Cookie", it) }
+        headers.forEach { (k, v) -> b.header(k, v) }
         val r = client.send(b.build(), HttpResponse.BodyHandlers.ofString())
         return Res(r.statusCode(), r.body(), r.headers())
     }
