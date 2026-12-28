@@ -1,0 +1,43 @@
+// One way to call the API. Every error from the server has the shape {"error": "..."}.
+export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
+
+export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<Result<T>> {
+  try {
+    const res = await fetch(path, {
+      method: init?.method ?? "GET",
+      headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      credentials: "same-origin",
+    });
+    const text = await res.text();
+    const data = text ? safeJson(text) : null;
+    if (res.ok) return { ok: true, data: data as T };
+    const message = data && typeof data === "object" && "error" in data ? (data as { error: unknown }).error : null;
+    const error = typeof message === "string" && message ? message : defaultError(res.status);
+    return { ok: false, status: res.status, error };
+  } catch {
+    return { ok: false, status: 0, error: "You seem to be offline. Check your connection and try again." };
+  }
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function defaultError(status: number) {
+  if (status === 401) return "Please sign in.";
+  if (status === 429) return "Too many tries. Please wait a few minutes.";
+  return "Something went wrong. Please try again.";
+}
+
+export function newId(): string {
+  return crypto.randomUUID().replace(/-/g, "");
+}
+
+export const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+export const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
