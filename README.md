@@ -121,6 +121,7 @@ flowchart LR
 - **Render** runs the backend from the `Dockerfile` as one free instance with `WAKEEL_ROLE=all` (`render.yaml`). It deploys only after CI passes.
 - **Neon** hosts Postgres. Flyway migrates it on startup.
 - The backend's address is public, so each proxied call carries a shared secret (`WAKEEL_PROXY_SECRET`) and the visitor's address as Vercel saw it. With the secret set, the backend refuses API calls that don't carry it, so nobody can skip the proxy and fake an address to dodge the rate limits.
+- The public demo protects itself. Every day at 08:00 UTC the demo businesses go back to their starting data, keeping their ids so a signed-in owner stays signed in. A sleeping instance catches up on its first job tick after waking. The site answers at most `WAKEEL_CHAT_DAILY_CAP` customer messages a day, so strangers can't run up the Gemini bill; past the cap the chat says to come back tomorrow.
 - Render's free instance sleeps when idle. Every page starts waking it on load, and a slow first call says the server is waking up.
 
 Not done yet: the gRPC hop inside the cluster is plaintext, so a production cluster should add mTLS (for example with a service mesh), and rate limits are counted per replica.
