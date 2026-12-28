@@ -37,6 +37,10 @@ services:
         value: "true"
       - key: WAKEEL_DEMO_PASSWORD
         sync: false
+      - key: WAKEEL_DEMO_RESET           # the demo goes back to its starting data daily at 08:00 UTC
+        value: "true"
+      - key: WAKEEL_CHAT_DAILY_CAP       # answered customer messages per day, site-wide: a cap on the Gemini bill
+        value: "200"
       - key: WAKEEL_SECURE_COOKIE
         value: "true"
       - key: SMTP_USER                   # optional: empty logs emails instead of sending
