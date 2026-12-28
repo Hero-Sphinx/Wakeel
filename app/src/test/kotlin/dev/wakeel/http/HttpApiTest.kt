@@ -40,6 +40,11 @@ class HttpApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `the demo sign-in is hidden unless the demo data is on`() {
+        assertEquals(404, http.get("/api/public/demo").status)
+    }
+
+    @Test
     fun `chat bodies are validated and malformed JSON is a 400 with the one error shape`() {
         assertEquals(400, http.post("/api/chat/noor-hair", "{nope").status)
         assertEquals("The request body isn't valid JSON.", http.post("/api/chat/noor-hair", "{nope").json["error"])
