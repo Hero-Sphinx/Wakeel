@@ -1,0 +1,22 @@
+# Tests only. Made-up secrets; the database URL comes from IntegrationTest.
+micronaut:
+  server:
+    port: -1
+  security:
+    token:
+      cookie:
+        cookie-secure: false
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: test-only-jwt-secret-0123456789abcdef0123
+wakeel:
+  app-url: http://localhost
+  call-token-secret: test-only-call-token-secret-0123456789abcdef
+  embedded-postgres: false
+  seed-demo: false
+  demo-password: test-demo-pass-2027
+  jobs-enabled: false
+  grpc:
+    port: 0
