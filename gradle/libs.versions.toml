@@ -1,0 +1,44 @@
+[versions]
+kotlin = "1.9.25"
+ksp = "1.9.25-1.0.20"
+micronaut = "4.10.28"
+micronautPlugin = "4.6.2"
+grpc = "1.75.0"
+grpcKotlin = "1.4.1"
+protobuf = "3.25.8"
+protobufPlugin = "0.9.5"
+coroutines = "1.8.1"
+jooq = "3.20.10"
+flyway = "11.14.1"
+postgres = "42.7.8"
+embeddedPostgres = "2.2.3"
+bcrypt = "0.10.2"
+junit = "5.11.4"
+pgBinaries = "17.12.0"
+
+[libraries]
+grpc-netty = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
+grpc-protobuf = { module = "io.grpc:grpc-protobuf", version.ref = "grpc" }
+grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
+grpc-inprocess = { module = "io.grpc:grpc-inprocess", version.ref = "grpc" }
+grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpcKotlin" }
+protobuf-kotlin = { module = "com.google.protobuf:protobuf-kotlin", version.ref = "protobuf" }
+protobuf-java-util = { module = "com.google.protobuf:protobuf-java-util", version.ref = "protobuf" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
+jooq-codegen = { module = "org.jooq:jooq-codegen", version.ref = "jooq" }
+jooq-meta = { module = "org.jooq:jooq-meta", version.ref = "jooq" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+postgres = { module = "org.postgresql:postgresql", version.ref = "postgres" }
+embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "embeddedPostgres" }
+bcrypt = { module = "at.favre.lib:bcrypt", version.ref = "bcrypt" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+pg-binaries-bom = { module = "io.zonky.test.postgres:embedded-postgres-binaries-bom", version.ref = "pgBinaries" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-allopen = { id = "org.jetbrains.kotlin.plugin.allopen", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+micronaut-application = { id = "io.micronaut.application", version.ref = "micronautPlugin" }
+protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
