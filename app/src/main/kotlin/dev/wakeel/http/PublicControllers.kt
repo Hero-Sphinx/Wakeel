@@ -3,6 +3,8 @@ package dev.wakeel.http
 import com.google.protobuf.Empty
 import dev.wakeel.agent.ChatReply
 import dev.wakeel.agent.ChatService
+import dev.wakeel.config.WakeelConfig
+import dev.wakeel.seed.DemoSeed.Companion.DEMO_OWNER
 import dev.wakeel.grpc.Stubs
 import dev.wakeel.grpc.Tenants
 import dev.wakeel.grpc.toInstant
@@ -45,7 +47,7 @@ data class ChatResponse(val conversationId: String, val reply: String)
 open class ChatController(private val chat: ChatService, private val limiter: RateLimiter) {
     @Post("/{slug}")
     open fun send(slug: String, @Valid @Body body: ChatRequest, request: HttpRequest<*>): HttpResponse<*> {
-        if (!limiter.allow("chat:${request.clientIp()}", 20, 300) || !limiter.allow("chat-biz:$slug", 600, 3600)) {
+        if (!limiter.allow("chat:${limiter.ip(request)}", 20, 300) || !limiter.allow("chat-biz:$slug", 600, 3600)) {
             return error(HttpStatus.TOO_MANY_REQUESTS, "That's a lot of messages. Please wait a few minutes and try again.")
         }
         val r: ChatReply = chat.handle(slug, body.conversationId, body.clientMessageId, body.message.trim())
@@ -57,7 +59,13 @@ open class ChatController(private val chat: ChatService, private val limiter: Ra
 @Controller("/api/public")
 @Secured(SecurityRule.IS_ANONYMOUS)
 @ExecuteOn(TaskExecutors.BLOCKING)
-class PublicController(private val tenants: Tenants, private val stubs: Stubs) {
+class PublicController(private val tenants: Tenants, private val stubs: Stubs, private val config: WakeelConfig) {
+    /** The demo owner's sign-in, shown on the login page. Only exists when the demo data is on. */
+    @Get("/demo")
+    fun demo(): HttpResponse<*> =
+        if (config.seedDemo && config.demoPassword.isNotBlank()) HttpResponse.ok(mapOf("ownerEmail" to DEMO_OWNER, "password" to config.demoPassword, "slug" to "noor-hair"))
+        else error(HttpStatus.NOT_FOUND, "There's no demo on this site.")
+
     @Get("/{slug}")
     fun business(slug: String): Map<String, Any?> {
         val s = stubs.scheduling(tenants.token(slug, setOf(Scope.PUBLIC_READ), "public"))
@@ -87,7 +95,7 @@ class OfferController(private val tenants: Tenants, private val stubs: Stubs, pr
     }
 
     private fun guard(request: HttpRequest<*>, token: String, body: () -> Map<String, Any?>): HttpResponse<*> {
-        if (!limiter.allow("offer:${request.clientIp()}", 30, 300)) return error(HttpStatus.TOO_MANY_REQUESTS, "Too many tries. Please wait a few minutes.")
+        if (!limiter.allow("offer:${limiter.ip(request)}", 30, 300)) return error(HttpStatus.TOO_MANY_REQUESTS, "Too many tries. Please wait a few minutes.")
         if (!token.matches(Regex("^[A-Za-z0-9_-]{20,100}$"))) return error(HttpStatus.NOT_FOUND, "This offer link isn't valid.")
         return HttpResponse.ok(body())
     }

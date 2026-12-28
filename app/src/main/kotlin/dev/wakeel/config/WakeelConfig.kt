@@ -16,6 +16,8 @@ class WakeelConfig {
     var embeddedPostgres: Boolean = false
     var seedDemo: Boolean = false
     var demoPassword: String = ""
+    /** Behind a proxy (Render, an ingress), read the client address from X-Forwarded-For. */
+    var trustProxy: Boolean = false
     var offerMinutes: Long = 120
     var jobsEnabled: Boolean = true
 

@@ -35,7 +35,7 @@ class SameOriginFilter(config: WakeelConfig) {
 
 /** A fixed-window counter per key. Enough for one process; each replica counts on its own. */
 @Singleton
-class RateLimiter(private val clock: Clock) {
+class RateLimiter(private val clock: Clock, private val config: WakeelConfig) {
     private class Window(val start: Long, var count: Int)
     private val windows = ConcurrentHashMap<String, Window>()
 
@@ -47,6 +47,10 @@ class RateLimiter(private val clock: Clock) {
     }
 
     fun reset() = windows.clear()
-}
 
-fun HttpRequest<*>.clientIp(): String = remoteAddress.address?.hostAddress ?: "unknown"
+    /** The caller's address. Only the last X-Forwarded-For entry, the one the proxy added, is used, and only when configured: clients can forge the rest. */
+    fun ip(request: HttpRequest<*>): String {
+        if (config.trustProxy) request.headers.get("X-Forwarded-For")?.split(',')?.lastOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        return request.remoteAddress.address?.hostAddress ?: "unknown"
+    }
+}

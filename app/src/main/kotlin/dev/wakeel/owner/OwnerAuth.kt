@@ -3,7 +3,6 @@ package dev.wakeel.owner
 import at.favre.lib.crypto.bcrypt.BCrypt
 import dev.wakeel.db.jooq.Tables.OWNERS
 import dev.wakeel.http.RateLimiter
-import dev.wakeel.http.clientIp
 import io.micronaut.http.HttpRequest
 import io.micronaut.security.authentication.AuthenticationFailureReason
 import io.micronaut.security.authentication.AuthenticationRequest
@@ -16,7 +15,7 @@ import org.jooq.DSLContext
 @Singleton
 class OwnerAuth<B>(private val dsl: DSLContext, private val limiter: RateLimiter) : HttpRequestExecutorAuthenticationProvider<B> {
     override fun authenticate(request: HttpRequest<B>?, auth: AuthenticationRequest<String, String>): AuthenticationResponse {
-        val ip = request?.clientIp() ?: "unknown"
+        val ip = request?.let { limiter.ip(it) } ?: "unknown"
         if (!limiter.allow("login:$ip", 10, 600)) return AuthenticationResponse.failure(AuthenticationFailureReason.ACCOUNT_LOCKED)
         val email = auth.identity.trim().lowercase()
         val owner = dsl.selectFrom(OWNERS).where(OWNERS.EMAIL.eq(email)).fetchOne()
