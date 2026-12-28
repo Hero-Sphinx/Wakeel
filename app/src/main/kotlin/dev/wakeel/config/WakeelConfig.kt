@@ -18,6 +18,8 @@ class WakeelConfig {
     var demoPassword: String = ""
     /** Behind a proxy (Render, an ingress), read the client address from X-Forwarded-For. */
     var trustProxy: Boolean = false
+    /** Set when the website proxies the API (Vercel): API calls must carry it, and then carry the visitor's address too. */
+    var proxySecret: String = ""
     var offerMinutes: Long = 120
     var jobsEnabled: Boolean = true
 

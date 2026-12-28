@@ -66,6 +66,7 @@ wakeel:
   seed-demo: ${WAKEEL_SEED_DEMO:false}
   demo-password: ${WAKEEL_DEMO_PASSWORD:}
   trust-proxy: ${WAKEEL_TRUST_PROXY:false}
+  proxy-secret: ${WAKEEL_PROXY_SECRET:}     # set: /api/** only answers calls that came through the website's proxy
   gemini:
     api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:gemini-2.5-flash}
