@@ -10,6 +10,7 @@ import dev.wakeel.proto.Business
 import dev.wakeel.grpc.Tenants
 import dev.wakeel.security.CallTokens
 import dev.wakeel.security.Scope
+import dev.wakeel.seed.DemoSeed
 import jakarta.inject.Singleton
 import org.jooq.DSLContext
 import org.slf4j.LoggerFactory
@@ -50,6 +51,7 @@ class ChatService(
         val conversation = conversation(businessId, conversationId)
         val (customerMsg, stored) = customerMessage(conversation, clientMessageId, message)
         if (stored != null) return ChatReply(conversation.toString(), stored)
+        if (config.chatDailyCap > 0 && answeredToday() >= config.chatDailyCap) throw DailyCapReached()
 
         val business = stubs.scheduling(token).getBusiness(Empty.getDefaultInstance())
         val history = history(conversation, customerMsg).toMutableList()
@@ -75,6 +77,10 @@ class ChatService(
         dsl.update(CONVERSATIONS).set(CONVERSATIONS.LAST_MESSAGE_AT, clock.instant().atOffset(ZoneOffset.UTC)).where(CONVERSATIONS.ID.eq(conversation)).execute()
         return ChatReply(conversation.toString(), text)
     }
+
+    /** Customer messages answered since the day began at 08:00 UTC, by the database's clock (which stamps the messages). */
+    private fun answeredToday(): Int =
+        dsl.fetchCount(MESSAGES, MESSAGES.ROLE.eq("agent").and(MESSAGES.CREATED_AT.ge(DemoSeed.dayStart(dsl))))
 
     /** The given conversation if it belongs to this business; otherwise a new one. */
     private fun conversation(businessId: UUID, id: String?): UUID {
