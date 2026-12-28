@@ -137,3 +137,8 @@ pre.detail { margin: 0; font-size: 0.8rem; white-space: pre-wrap; overflow-wrap:
 .auth h1 { color: var(--emerald-deep); letter-spacing: -0.03em; font-variation-settings: "wdth" 85; }
 .auth .notice button { background: #fff; border-color: var(--gold); font-weight: 600; }
 .auth .notice button:hover:not(:disabled) { background: var(--gold); color: #1d1405; }
+
+/* Copyright line at the foot of the chat and owner pages (cream on leather). */
+.rights { margin: 0; text-align: center; font-size: 0.78rem; color: rgba(245, 239, 224, 0.6); }
+.room-rights { padding: 0.4rem 1rem calc(0.5rem + env(safe-area-inset-bottom)); }
+.dash-rights { margin-top: auto; padding: 1.5rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
