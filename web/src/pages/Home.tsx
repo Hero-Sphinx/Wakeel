@@ -300,6 +300,7 @@ export function Home() {
       <footer className="land-foot">
         <span>Wakeel is open source.</span>
         <a href="https://github.com/Hero-Sphinx/Wakeel">Read the code on GitHub</a>
+        <span className="land-rights">© {new Date().getFullYear()} Abdullahi Salami. All rights reserved.</span>
       </footer>
     </div>
   );

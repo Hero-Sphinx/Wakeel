@@ -318,6 +318,7 @@
 .closing h2 { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 720; line-height: 1; letter-spacing: -0.04em; font-variation-settings: "wdth" 78, "opsz" 96; max-width: 14ch; text-wrap: balance; color: var(--cream); }
 .closing p { color: rgba(245, 239, 224, 0.78); }
 .land-foot { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1rem; display: flex; gap: 1rem; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 0.88rem; }
+.land-rights { flex-basis: 100%; }
 
 /* Motion */
 @keyframes book-in {
