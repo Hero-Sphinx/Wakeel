@@ -20,6 +20,10 @@ class WakeelConfig {
     var trustProxy: Boolean = false
     /** Set when the website proxies the API (Vercel): API calls must carry it, and then carry the visitor's address too. */
     var proxySecret: String = ""
+    /** Customer messages answered per day across the whole site; 0 means no cap. The day starts at 08:00 UTC. */
+    var chatDailyCap: Int = 0
+    /** Put the demo businesses back to their starting data once a day, at 08:00 UTC (03:00 in Toronto). */
+    var demoReset: Boolean = false
     var offerMinutes: Long = 120
     var jobsEnabled: Boolean = true
 

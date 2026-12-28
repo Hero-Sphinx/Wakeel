@@ -65,6 +65,8 @@ wakeel:
   embedded-postgres: false
   seed-demo: ${WAKEEL_SEED_DEMO:false}
   demo-password: ${WAKEEL_DEMO_PASSWORD:}
+  demo-reset: ${WAKEEL_DEMO_RESET:false}           # nightly return of the demo businesses to their starting data
+  chat-daily-cap: ${WAKEEL_CHAT_DAILY_CAP:0}       # answered customer messages per day, site-wide; 0 = no cap
   trust-proxy: ${WAKEEL_TRUST_PROXY:false}
   proxy-secret: ${WAKEEL_PROXY_SECRET:}     # set: /api/** only answers calls that came through the website's proxy
   gemini:
