@@ -35,6 +35,8 @@ function safeJson(text: string): unknown {
 function defaultError(status: number) {
   if (status === 401) return "Please sign in.";
   if (status === 429) return "Too many tries. Please wait a few minutes.";
+  // The free server sleeps when idle; the first call after a while can time out while it wakes.
+  if (status === 502 || status === 503 || status === 504) return "Wakeel's server is waking up. Try again in a minute.";
   return "Something went wrong. Please try again.";
 }
 

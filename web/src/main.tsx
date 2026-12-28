@@ -15,6 +15,9 @@ function App() {
   return <Home />;
 }
 
+// The hosted server sleeps when idle: start waking it the moment any page opens, before the first real call.
+void fetch("/health", { method: "HEAD" }).catch(() => undefined);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
