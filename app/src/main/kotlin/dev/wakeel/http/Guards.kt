@@ -33,6 +33,20 @@ class SameOriginFilter(config: WakeelConfig) {
     private fun refuse() = error(HttpStatus.FORBIDDEN, "Requests from other sites aren't allowed.")
 }
 
+/** Turns away sign-ins from an address with too many recent failures, with a message that says so. */
+@ServerFilter("/api/login")
+class LoginThrottleFilter(private val limiter: RateLimiter) {
+    @RequestFilter
+    fun check(request: HttpRequest<*>): HttpResponse<*>? =
+        if (request.method == HttpMethod.POST && limiter.count(loginKey(limiter.ip(request)), LOGIN_WINDOW_SECONDS) >= LOGIN_FAILURES_ALLOWED) {
+            error(HttpStatus.TOO_MANY_REQUESTS, "Too many sign-in tries. Wait 10 minutes and try again.")
+        } else null
+}
+
+const val LOGIN_FAILURES_ALLOWED = 10
+const val LOGIN_WINDOW_SECONDS = 600L
+fun loginKey(ip: String) = "login:$ip"
+
 /** A fixed-window counter per key. Enough for one process; each replica counts on its own. */
 @Singleton
 class RateLimiter(private val clock: Clock, private val config: WakeelConfig) {
@@ -44,6 +58,12 @@ class RateLimiter(private val clock: Clock, private val config: WakeelConfig) {
         if (windows.size > 50_000) windows.entries.removeIf { now - it.value.start > windowSeconds * 1000 }
         val w = windows.compute(key) { _, old -> if (old == null || now - old.start > windowSeconds * 1000) Window(now, 1) else old.apply { count++ } }!!
         return w.count <= limit
+    }
+
+    /** How many times the key was counted in the current window, without counting this look. */
+    fun count(key: String, windowSeconds: Long): Int {
+        val w = windows[key] ?: return 0
+        return if (clock.millis() - w.start > windowSeconds * 1000) 0 else w.count
     }
 
     fun reset() = windows.clear()
