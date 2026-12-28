@@ -10,6 +10,7 @@ import dev.wakeel.db.jooq.Tables.STAFF
 import dev.wakeel.notify.Mailer
 import dev.wakeel.notify.Outbox
 import dev.wakeel.scheduling.SlotFinder
+import dev.wakeel.seed.DemoSeed
 import dev.wakeel.waitlist.Offers
 import io.micronaut.scheduling.annotation.Scheduled
 import jakarta.inject.Singleton
@@ -32,6 +33,7 @@ class Jobs(
     private val mailer: Mailer,
     private val offers: Offers,
     private val config: WakeelConfig,
+    private val demo: DemoSeed,
 ) {
     private val log = LoggerFactory.getLogger(Jobs::class.java)
     private val on get() = config.jobsEnabled && config.roleValue.runsServices
@@ -42,6 +44,7 @@ class Jobs(
         runCatching { sendOutbox() }.onFailure { log.error("outbox failed", it) }
         runCatching { offers.expireDue() }.onFailure { log.error("offer expiry failed", it) }
         runCatching { queueReminders() }.onFailure { log.error("reminders failed", it) }
+        if (config.demoReset) runCatching { demo.resetIfStale() }.onFailure { log.error("demo reset failed", it) }
     }
 
     /** Sends queued emails. A failed send is retried up to five times. */
