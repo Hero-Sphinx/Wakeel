@@ -1,0 +1,16 @@
+# Local development only: a throwaway Postgres in .data/pg, dev secrets, demo data.
+micronaut:
+  security:
+    token:
+      cookie:
+        cookie-secure: false
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: dev-only-jwt-secret-change-me-0123456789abcdef
+wakeel:
+  call-token-secret: dev-only-call-token-secret-0123456789abcdef
+  embedded-postgres: true
+  seed-demo: true
+  demo-password: noor-demo-2027

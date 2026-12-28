@@ -1,0 +1,76 @@
+micronaut:
+  application:
+    name: wakeel
+  server:
+    port: ${PORT:8080}
+    thread-selection: BLOCKING
+    max-request-size: 64KB
+  router:
+    static-resources:
+      assets:
+        enabled: true
+        mapping: /assets/**
+        paths: classpath:public/assets
+  security:
+    authentication: cookie
+    intercept-url-map-prepend-pattern-with-context-path: false
+    redirect:
+      enabled: false
+    intercept-url-map:
+      - pattern: /assets/**
+        http-method: GET
+        access:
+          - isAnonymous()
+    endpoints:
+      login:
+        enabled: true
+        path: /api/login
+      logout:
+        enabled: true
+        path: /api/logout
+        get-allowed: false
+    token:
+      cookie:
+        cookie-same-site: Strict
+        cookie-http-only: true
+        cookie-secure: ${WAKEEL_SECURE_COOKIE:true}
+        cookie-max-age: 12h
+      generator:
+        access-token:
+          expiration: 43200
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: ${JWT_SECRET}
+              jws-algorithm: HS256
+endpoints:
+  all:
+    enabled: false
+
+wakeel:
+  role: ${WAKEEL_ROLE:all}               # all | services | agent
+  app-url: ${APP_URL:`http://localhost:8080`}
+  call-token-secret: ${WAKEEL_CALL_TOKEN_SECRET}
+  grpc:
+    port: ${WAKEEL_GRPC_PORT:50051}
+    target: ${WAKEEL_GRPC_TARGET:}       # empty: this process's own gRPC server
+  db:
+    url: ${DATABASE_URL:}
+    user: ${DATABASE_USER:}
+    password: ${DATABASE_PASSWORD:}
+    pool-size: ${DATABASE_POOL_SIZE:5}
+  embedded-postgres: false
+  seed-demo: ${WAKEEL_SEED_DEMO:false}
+  demo-password: ${WAKEEL_DEMO_PASSWORD:}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    user: ${SMTP_USER:}
+    password: ${SMTP_PASS:}
+    from: ${MAIL_FROM:}
+  offer-minutes: 120
+  jobs-enabled: true
