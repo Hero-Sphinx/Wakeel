@@ -35,7 +35,7 @@ class DemoSeed(private val dsl: DSLContext, private val config: WakeelConfig) {
         dsl.transaction { cfg ->
             val tx = DSL.using(cfg)
             business(
-                tx, Biz("noor-hair", "Noor Hair Studio", "America/Toronto", 1500), "owner@noor.example", "Maryam (demo)", password,
+                tx, Biz("noor-hair", "Noor Hair Studio", "America/Toronto", 1500), DEMO_OWNER, "Maryam (demo)", password,
                 staff = listOf("Amina", "Yusuf"),
                 services = listOf(
                     Svc("Haircut", 45, 4000, listOf("Amina", "Yusuf")),
@@ -54,6 +54,10 @@ class DemoSeed(private val dsl: DSLContext, private val config: WakeelConfig) {
                 hours = (1..5).map { Triple(it, "08:00", "16:00") },
             )
         }
+    }
+
+    companion object {
+        const val DEMO_OWNER = "owner@noor.example"
     }
 
     private data class Biz(val slug: String, val name: String, val zone: String, val lateFeeCents: Int)
