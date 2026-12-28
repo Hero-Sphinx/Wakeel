@@ -1,0 +1,52 @@
+package dev.wakeel.http
+
+import dev.wakeel.config.WakeelConfig
+import io.micronaut.http.HttpMethod
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.annotation.RequestFilter
+import io.micronaut.http.annotation.ServerFilter
+import jakarta.inject.Singleton
+import java.net.URI
+import java.time.Clock
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Refuses state-changing API calls from other sites. Browsers always send Origin on a cross-site
+ * POST, so a request whose Origin is neither this app nor its own host is turned away.
+ */
+@ServerFilter("/api/**")
+class SameOriginFilter(config: WakeelConfig) {
+    private val appOrigin = URI.create(config.baseUrl).let { "${it.scheme}://${it.authority}" }
+
+    @RequestFilter
+    fun check(request: HttpRequest<*>): HttpResponse<*>? {
+        if (request.method == HttpMethod.GET || request.method == HttpMethod.HEAD || request.method == HttpMethod.OPTIONS) return null
+        if (request.headers.get("Sec-Fetch-Site") == "cross-site") return refuse()
+        val origin = request.headers.get("Origin") ?: return null
+        val host = request.headers.get("Host")
+        val ok = origin == appOrigin || (host != null && runCatching { URI.create(origin).authority == host }.getOrDefault(false))
+        return if (ok) null else refuse()
+    }
+
+    private fun refuse() = error(HttpStatus.FORBIDDEN, "Requests from other sites aren't allowed.")
+}
+
+/** A fixed-window counter per key. Enough for one process; each replica counts on its own. */
+@Singleton
+class RateLimiter(private val clock: Clock) {
+    private class Window(val start: Long, var count: Int)
+    private val windows = ConcurrentHashMap<String, Window>()
+
+    fun allow(key: String, limit: Int, windowSeconds: Long): Boolean {
+        val now = clock.millis()
+        if (windows.size > 50_000) windows.entries.removeIf { now - it.value.start > windowSeconds * 1000 }
+        val w = windows.compute(key) { _, old -> if (old == null || now - old.start > windowSeconds * 1000) Window(now, 1) else old.apply { count++ } }!!
+        return w.count <= limit
+    }
+
+    fun reset() = windows.clear()
+}
+
+fun HttpRequest<*>.clientIp(): String = remoteAddress.address?.hostAddress ?: "unknown"
