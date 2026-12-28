@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { api, money, weekdays } from "../api";
+import { api, money, SIGNED_OUT, weekdays } from "../api";
+import "@fontsource-variable/caveat";
+import "../owner.css";
 
 type Me = { email: string; name: string; business: { name: string; slug: string; timeZone: string } };
 type Booking = { id: string; code: string; serviceName: string; staffName: string; startsAt: string; clientName: string; clientEmail: string; status: string; localTime: string };
@@ -44,6 +46,32 @@ function Empty({ text }: { text: string }) {
   return <div className="list"><div className="item muted">{text}</div></div>;
 }
 
+/** The next booked appointments, written on a page of the appointment book. */
+function NextUp({ onOpen }: { onOpen: (t: Tab) => void }) {
+  const { data } = useLoad<{ bookings: Booking[] }>("/api/owner/bookings?days=14");
+  if (!data) return null;
+  const next = data.bookings.filter((b) => b.status === "booked").slice(0, 6);
+  return (
+    <section className="dash-leaf">
+      <div className="dash-leaf-head">
+        <h2>Next up</h2>
+        {next.length > 0 && <button className="dash-link" onClick={() => onOpen("Bookings")}>All bookings</button>}
+      </div>
+      {next.length === 0 && <p className="dash-leaf-empty">Nothing booked in the next two weeks. When a customer books in the chat, it's written in here.</p>}
+      {next.map((b) => (
+        <div className="dash-row" key={b.id}>
+          <span className="dash-time">{b.localTime.split(", ")[0]}<strong>{b.localTime.split(", ")[1]}</strong></span>
+          <span className="dash-who">
+            <span className="dash-hand">{b.clientName}</span>
+            <span className="dash-what">{b.serviceName} with {b.staffName}</span>
+          </span>
+          <span className="dash-code">{b.code}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Today({ onOpen }: { onOpen: (t: Tab) => void }) {
   const { data, error } = useLoad<Summary>("/api/owner/summary");
   return (
@@ -65,6 +93,7 @@ function Today({ onOpen }: { onOpen: (t: Tab) => void }) {
           <button className="quiet" onClick={() => onOpen("Approvals")}>Review</button>
         </div>
       )}
+      <NextUp onOpen={onOpen} />
     </Shell>
   );
 }
@@ -88,20 +117,20 @@ function Bookings() {
     <Shell error={error ?? actionError}>
       {data && list.length === 0 && <Empty text="No appointments in the next two weeks." />}
       {Object.entries(byDay).map(([day, items]) => (
-        <section key={day}>
-          <p className="day">{day}</p>
-          <div className="list">
-            {items.map((b) => (
-              <div className="item" key={b.id}>
-                <div className="head">
-                  <h3>{b.localTime.split(", ")[1]} {b.serviceName}</h3>
-                  <span className="code">{b.code}</span>
-                </div>
-                <p className="small">{b.clientName} with {b.staffName} <span className="muted">({b.clientEmail})</span></p>
-                <div><button className="danger small" onClick={() => cancel(b)}>Cancel</button></div>
-              </div>
-            ))}
-          </div>
+        <section className="dash-leaf" key={day}>
+          <div className="dash-leaf-head"><h2>{day}</h2><span className="muted small">{items.length} booked</span></div>
+          {items.map((b) => (
+            <div className="dash-row" key={b.id}>
+              <span className="dash-time"><strong>{b.localTime.split(", ")[1]}</strong></span>
+              <span className="dash-who">
+                <span className="dash-hand">{b.clientName}</span>
+                <span className="dash-what">{b.serviceName} with {b.staffName}</span>
+                <span className="dash-email">{b.clientEmail}</span>
+              </span>
+              <span className="dash-code">{b.code}</span>
+              <button className="dash-cancel" onClick={() => cancel(b)}>Cancel</button>
+            </div>
+          ))}
         </section>
       ))}
     </Shell>
@@ -318,7 +347,7 @@ function SettingsTab() {
   );
 }
 
-function Login({ onIn }: { onIn: () => void }) {
+function Login({ onIn, notice }: { onIn: () => void; notice?: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -344,6 +373,7 @@ function Login({ onIn }: { onIn: () => void }) {
       <a className="auth-brand" href="/">Wakeel</a>
       <form className="card stack" onSubmit={submit}>
         <h1>Owner sign in</h1>
+        {notice && !error && <p className="notice">{notice}</p>}
         <label>Email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error" role="alert">{error}</p>}
@@ -366,15 +396,28 @@ export function Owner() {
   const [checked, setChecked] = useState(false);
   const [tab, setTab] = useState<Tab>("Today");
   const [pending, setPending] = useState(0);
+  const [ended, setEnded] = useState<string | null>(null);
+  const signedIn = useRef(false);
+  signedIn.current = me !== null;
 
   const loadMe = useCallback(() => {
     api<Me>("/api/owner/me").then((r) => { setMe(r.ok ? r.data : null); setChecked(true); });
     api<Summary>("/api/owner/summary").then((r) => r.ok && setPending(r.data.pendingApprovals));
   }, []);
   useEffect(loadMe, [loadMe]);
+  useEffect(() => {
+    const out = () => {
+      if (!signedIn.current) return; // a first visit is simply not signed in yet
+      signedIn.current = false;
+      setMe(null);
+      setEnded("Your session ended. Please sign in again.");
+    };
+    window.addEventListener(SIGNED_OUT, out);
+    return () => window.removeEventListener(SIGNED_OUT, out);
+  }, []);
 
-  if (!checked) return <main className="center"><p className="muted">Loading…</p></main>;
-  if (!me) return <Login onIn={loadMe} />;
+  if (!checked) return <main className="center auth"><p className="auth-brand">Wakeel</p></main>;
+  if (!me) return <Login onIn={() => { setEnded(null); setTab("Today"); loadMe(); }} notice={checked && ended ? ended : null} />;
 
   async function logout() {
     await api("/api/logout", { method: "POST" });
@@ -382,22 +425,31 @@ export function Owner() {
   }
 
   return (
-    <div>
-      <header className="topbar">
-        <div>
-          <div className="brand">{me.business.name}</div>
-          <div className="muted small">Signed in as {me.email}</div>
+    <div className="dash">
+      <header className="dash-head">
+        <div className="dash-bar">
+          <a className="dash-brand" href="/">Wakeel</a>
+          <div className="row">
+            <a className="dash-chat" href={`/b/${me.business.slug}`}>Customer chat</a>
+            <button className="dash-out" onClick={logout}>Sign out</button>
+          </div>
         </div>
-        <button className="quiet" onClick={logout}>Sign out</button>
+        <div className="dash-id">
+          <span className="dash-avatar" aria-hidden="true">{me.business.name.charAt(0)}</span>
+          <div>
+            <h1>{me.business.name}</h1>
+            <p>Signed in as {me.email}</p>
+          </div>
+        </div>
+        <nav className="dash-tabs" aria-label="Dashboard">
+          {tabs.map((t) => (
+            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>
+              {t}{t === "Approvals" && pending > 0 && <span className="badge">{pending}</span>}
+            </button>
+          ))}
+        </nav>
       </header>
-      <nav className="tabs" aria-label="Dashboard">
-        {tabs.map((t) => (
-          <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>
-            {t}{t === "Approvals" && pending > 0 && <span className="badge">{pending}</span>}
-          </button>
-        ))}
-      </nav>
-      <main className="page">
+      <main className="dash-sheet">
         {tab === "Today" && <Today onOpen={setTab} />}
         {tab === "Bookings" && <Bookings />}
         {tab === "Approvals" && <Approvals />}
