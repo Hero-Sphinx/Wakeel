@@ -339,7 +339,9 @@ function Login({ onIn }: { onIn: () => void }) {
     void signIn(email, password);
   }
   return (
-    <main className="center">
+    <main className="center auth">
+      <div className="auth-wrap">
+      <a className="auth-brand" href="/">Wakeel</a>
       <form className="card stack" onSubmit={submit}>
         <h1>Owner sign in</h1>
         <label>Email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -354,6 +356,7 @@ function Login({ onIn }: { onIn: () => void }) {
         )}
         <a className="small" href="/">Back to Wakeel</a>
       </form>
+      </div>
     </main>
   );
 }
