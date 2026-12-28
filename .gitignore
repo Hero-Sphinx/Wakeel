@@ -1,0 +1,32 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+out/
+
+# Local Postgres for dev
+.data/
+
+# Web
+web/node_modules/
+web/dist/
+app/src/main/resources/public/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
