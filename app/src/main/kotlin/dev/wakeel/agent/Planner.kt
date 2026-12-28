@@ -32,3 +32,6 @@ class PlannerUnavailable : RuntimeException("Wakeel's assistant isn't switched o
 
 /** The model is over quota or down. */
 class PlannerBusy(cause: Throwable? = null) : RuntimeException("The assistant is busy right now. Please try again in a minute.", cause)
+
+/** The site has answered its daily allowance of customer messages (a cap on the model bill). */
+class DailyCapReached : RuntimeException("The demo has answered all the messages it can for today. Please come back tomorrow.")

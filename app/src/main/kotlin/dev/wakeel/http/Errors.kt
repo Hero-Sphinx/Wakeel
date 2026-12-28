@@ -1,6 +1,7 @@
 package dev.wakeel.http
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import dev.wakeel.agent.DailyCapReached
 import dev.wakeel.agent.PlannerBusy
 import dev.wakeel.agent.PlannerUnavailable
 import dev.wakeel.agent.UnknownBusiness
@@ -94,6 +95,12 @@ class PlannerUnavailableHandler : ExceptionHandler<PlannerUnavailable, HttpRespo
 @Singleton
 class PlannerBusyHandler : ExceptionHandler<PlannerBusy, HttpResponse<*>> {
     override fun handle(request: HttpRequest<*>, e: PlannerBusy): HttpResponse<*> = error(HttpStatus.SERVICE_UNAVAILABLE, e.message!!)
+}
+
+@Produces
+@Singleton
+class DailyCapReachedHandler : ExceptionHandler<DailyCapReached, HttpResponse<*>> {
+    override fun handle(request: HttpRequest<*>, e: DailyCapReached): HttpResponse<*> = error(HttpStatus.SERVICE_UNAVAILABLE, e.message!!)
 }
 
 @Produces
