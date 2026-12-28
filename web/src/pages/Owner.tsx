@@ -323,13 +323,20 @@ function Login({ onIn }: { onIn: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  const [demo, setDemo] = useState<{ ownerEmail: string; password: string } | null>(null);
+  useEffect(() => {
+    api<{ ownerEmail: string; password: string }>("/api/public/demo").then((r) => r.ok && setDemo(r.data));
+  }, []);
+  async function signIn(username: string, pass: string) {
     setBusy(true);
-    const r = await api("/api/login", { method: "POST", body: { username: email, password } });
+    const r = await api("/api/login", { method: "POST", body: { username, password: pass } });
     setBusy(false);
     if (r.ok) onIn();
     else setError(r.status === 401 ? "That email and password don't match." : r.error);
+  }
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    void signIn(email, password);
   }
   return (
     <main className="center">
@@ -339,6 +346,13 @@ function Login({ onIn }: { onIn: () => void }) {
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        {demo && (
+          <div className="notice stack">
+            <p>Just looking? Sign in as the owner of the demo salon, Noor Hair Studio.</p>
+            <button type="button" className="quiet" disabled={busy} onClick={() => signIn(demo.ownerEmail, demo.password)}>Use the demo account</button>
+          </div>
+        )}
+        <a className="small" href="/">Back to Wakeel</a>
       </form>
     </main>
   );
