@@ -1,6 +1,8 @@
 // One way to call the API. Every error from the server has the shape {"error": "..."}.
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
+export const SIGNED_OUT = "wakeel:signed-out";
+
 export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<Result<T>> {
   try {
     const res = await fetch(path, {
@@ -12,6 +14,8 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     const text = await res.text();
     const data = text ? safeJson(text) : null;
     if (res.ok) return { ok: true, data: data as T };
+    // The owner's session ended (expired, or signed out in another tab): let the dashboard show the sign-in card.
+    if (res.status === 401 && path.startsWith("/api/owner/")) window.dispatchEvent(new Event(SIGNED_OUT));
     const message = data && typeof data === "object" && "error" in data ? (data as { error: unknown }).error : null;
     const error = typeof message === "string" && message ? message : defaultError(res.status);
     return { ok: false, status: res.status, error };
