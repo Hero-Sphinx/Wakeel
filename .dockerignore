@@ -1,0 +1,9 @@
+**/build/
+.gradle/
+.data/
+web/node_modules/
+app/src/main/resources/public/
+.git/
+.env
+.env.*
+infra/.terraform/
