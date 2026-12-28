@@ -105,6 +105,22 @@ class HttpApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a missing session never asks the browser for a password`() {
+        val r = http.get("/api/owner/settings")
+        assertEquals(401, r.status)
+        assertTrue(r.headers.firstValue("WWW-Authenticate").isEmpty, "a Basic challenge makes the browser pop up its own sign-in box")
+    }
+
+    @Test
+    fun `only failed sign-ins count towards the lockout`() {
+        repeat(12) { assertEquals(200, http.login("owner@noor.example", "test-demo-pass-2027").status, "successful sign-in ${it + 1}") }
+        repeat(10) { assertEquals(401, http.login("owner@noor.example", "wrong-password").status) }
+        val locked = http.login("owner@noor.example", "test-demo-pass-2027")
+        assertEquals(429, locked.status)
+        assertTrue((locked.json["error"] as String).contains("Too many sign-in tries"))
+    }
+
+    @Test
     fun `owner settings changes are validated`() {
         http.login("owner@noor.example", "test-demo-pass-2027")
         assertEquals(400, http.post("/api/owner/services", mapOf("name" to "", "durationMinutes" to 30, "priceCents" to 100)).status)
