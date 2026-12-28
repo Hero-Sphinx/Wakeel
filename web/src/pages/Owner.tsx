@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { api, money, SIGNED_OUT, weekdays } from "../api";
 import "@fontsource-variable/caveat";
 import "../owner.css";
+import { Rights } from "../Rights";
 
 type Me = { email: string; name: string; business: { name: string; slug: string; timeZone: string } };
 type Booking = { id: string; code: string; serviceName: string; staffName: string; startsAt: string; clientName: string; clientEmail: string; status: string; localTime: string };
@@ -386,6 +387,7 @@ function Login({ onIn, notice }: { onIn: () => void; notice?: string | null }) {
         )}
         <a className="small" href="/">Back to Wakeel</a>
       </form>
+      <Rights />
       </div>
     </main>
   );
@@ -458,6 +460,7 @@ export function Owner() {
         {tab === "Emails" && <Emails />}
         {tab === "Settings" && <SettingsTab />}
       </main>
+      <Rights className="rights dash-rights" />
     </div>
   );
 }
