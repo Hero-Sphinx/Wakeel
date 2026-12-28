@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package wakeel;
+
+option java_multiple_files = true;
+option java_package = "dev.wakeel.proto";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// No message here carries a business id. The business comes only from the call token,
+// which the server verifies before any handler runs (see CallTokens in the app).
+
+message Business {
+  string name = 1;
+  string slug = 2;
+  string time_zone = 3;           // IANA, e.g. America/Toronto
+  int32 cancel_window_hours = 4;  // cancelling later than this needs the owner
+  int32 late_cancel_fee_cents = 5;
+}
+
+message Service {
+  string id = 1;
+  string name = 2;
+  int32 duration_minutes = 3;
+  int32 price_cents = 4;
+  repeated string staff_ids = 5;
+  bool active = 6;
+}
+
+message Staff {
+  string id = 1;
+  string name = 2;
+}
+
+message ServiceList { repeated Service services = 1; }
+message StaffList { repeated Staff staff = 1; }
+
+message OpeningHours {
+  int32 weekday = 1;     // 1 = Monday ... 7 = Sunday
+  string opens = 2;      // HH:mm, business time
+  string closes = 3;     // HH:mm
+}
+message HoursList { repeated OpeningHours hours = 1; }
+
+message FindSlotsRequest {
+  string service_id = 1;
+  string from_date = 2;  // YYYY-MM-DD, business time
+  int32 days = 3;        // 1..14
+  optional string staff_id = 4;
+  optional string after_time = 5;  // HH:mm: only slots starting at or after this time
+}
+
+message Slot {
+  string staff_id = 1;
+  string staff_name = 2;
+  google.protobuf.Timestamp starts_at = 3;
+  google.protobuf.Timestamp ends_at = 4;
+  string local_time = 5;  // e.g. "Thu 14 Jan, 17:00", in the business's zone
+}
+message SlotList {
+  repeated Slot slots = 1;
+  string time_zone = 2;
+  // Set when nothing is open in the range: why (closed, fully booked, in the past).
+  string note = 3;
+}
+
+message Booking {
+  string id = 1;
+  string code = 2;
+  string service_id = 3;
+  string service_name = 4;
+  string staff_id = 5;
+  string staff_name = 6;
+  google.protobuf.Timestamp starts_at = 7;
+  google.protobuf.Timestamp ends_at = 8;
+  string client_name = 9;
+  string client_email = 10;
+  string status = 11;     // booked | cancelled
+  string local_time = 12;
+}
+message BookingList { repeated Booking bookings = 1; }
+
+message BookRequest {
+  string service_id = 1;
+  string staff_id = 2;
+  google.protobuf.Timestamp starts_at = 3;
+  string client_name = 4;
+  string client_email = 5;
+  string idempotency_key = 6;  // the same key never books twice
+}
+
+message BookingRef {
+  string code = 1;
+  string client_email = 2;     // must match the booking
+}
+
+message RescheduleRequest {
+  string code = 1;
+  string client_email = 2;
+  google.protobuf.Timestamp new_starts_at = 3;
+  optional string new_staff_id = 4;  // moving to the time it already has is a no-op, so no key is needed
+}
+
+message CancelRequest {
+  string code = 1;
+  string client_email = 2;
+  string reason = 3;
+}
+message CancelResult {
+  Booking booking = 1;
+  bool late = 2;            // inside the cancellation window
+  string approval_id = 3;   // set when a late fee went to the owner for a decision
+}
+
+message ListBookingsRequest {
+  string date = 1;  // YYYY-MM-DD, business time
+  int32 days = 2;   // 1..31
+}
+
+message OwnerCancelRequest {
+  string booking_id = 1;
+  string reason = 2;
+}
+
+message SaveServiceRequest {
+  optional string id = 1;
+  string name = 2;
+  int32 duration_minutes = 3;
+  int32 price_cents = 4;
+  repeated string staff_ids = 5;
+  bool active = 6;
+}
+
+service Scheduling {
+  rpc GetBusiness(google.protobuf.Empty) returns (Business);
+  rpc ListServices(google.protobuf.Empty) returns (ServiceList);
+  rpc ListStaff(google.protobuf.Empty) returns (StaffList);
+  rpc ListHours(google.protobuf.Empty) returns (HoursList);
+  rpc FindSlots(FindSlotsRequest) returns (SlotList);
+  rpc Book(BookRequest) returns (Booking);
+  rpc GetBooking(BookingRef) returns (Booking);
+  rpc Reschedule(RescheduleRequest) returns (Booking);
+  rpc Cancel(CancelRequest) returns (CancelResult);
+  // Owner only
+  rpc ListBookings(ListBookingsRequest) returns (BookingList);
+  rpc OwnerCancel(OwnerCancelRequest) returns (Booking);
+  rpc SaveService(SaveServiceRequest) returns (Service);
+  rpc SetHours(HoursList) returns (HoursList);
+}

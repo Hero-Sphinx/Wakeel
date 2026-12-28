@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package wakeel;
+
+option java_multiple_files = true;
+option java_package = "dev.wakeel.proto";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "wakeel/scheduling.proto";
+
+message JoinWaitlistRequest {
+  string service_id = 1;
+  string date = 2;  // YYYY-MM-DD, business time
+  string client_name = 3;
+  string client_email = 4;
+}
+
+message WaitlistEntry {
+  string id = 1;
+  string service_id = 2;
+  string service_name = 3;
+  string date = 4;
+  string client_name = 5;
+  string client_email = 6;
+  string status = 7;   // waiting | offered | booked | expired | removed
+  int32 position = 8;  // 1 = next in line for that service and day
+  google.protobuf.Timestamp created_at = 9;
+}
+message WaitlistEntries { repeated WaitlistEntry entries = 1; }
+
+message ClaimOfferRequest { string token = 1; }
+message OfferView {
+  string status = 1;   // open | claimed | expired | taken
+  string service_name = 2;
+  string local_time = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  Booking booking = 5; // set once claimed
+}
+
+service Waitlist {
+  rpc Join(JoinWaitlistRequest) returns (WaitlistEntry);
+  rpc ViewOffer(ClaimOfferRequest) returns (OfferView);
+  rpc ClaimOffer(ClaimOfferRequest) returns (OfferView);
+  // Owner only
+  rpc List(google.protobuf.Empty) returns (WaitlistEntries);
+  rpc Remove(RemoveWaitlistRequest) returns (WaitlistEntry);
+}
+
+message RemoveWaitlistRequest { string id = 1; }
