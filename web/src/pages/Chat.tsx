@@ -15,11 +15,24 @@ type Message = { id: string; role: "customer" | "agent"; text: string; failed?: 
 const suggestions = ["Book a haircut", "What times are free tomorrow?", "Move my booking", "Cancel my booking"];
 
 /** Booking codes (six letters and digits, with at least one digit) stand out in replies. */
-function Rich({ text }: { text: string }) {
+function Codes({ text }: { text: string }) {
   const parts = text.split(/\b([A-Z0-9]{6})\b/g);
   return (
     <>
       {parts.map((p, i) => (i % 2 === 1 && /\d/.test(p) && /[A-Z]/.test(p) ? <span key={i} className="slipcode">{p}</span> : p))}
+    </>
+  );
+}
+
+/** The model is told to write plain text; if it still uses **bold**, show it as bold rather than as stars. */
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return (
+    <>
+      {parts.map((p, i) => {
+        const clean = p.replace(/\*\*/g, "");
+        return i % 2 === 1 ? <strong key={i}><Codes text={clean} /></strong> : <Codes key={i} text={clean} />;
+      })}
     </>
   );
 }
