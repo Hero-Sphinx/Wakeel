@@ -5,5 +5,12 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   build: { outDir: "../app/src/main/resources/public", emptyOutDir: true },
-  server: { port: 5173, proxy: { "/api": "http://localhost:8090", "/health": "http://localhost:8090" } },
+  // The app refuses requests whose Origin isn't its own, so the dev proxy presents the app's origin.
+  server: {
+    port: 5173,
+    proxy: {
+      "/api": { target: "http://localhost:8090", headers: { origin: "http://localhost:8090" } },
+      "/health": "http://localhost:8090",
+    },
+  },
 });
