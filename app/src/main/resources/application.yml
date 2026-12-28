@@ -13,6 +13,8 @@ micronaut:
         paths: classpath:public/assets
   security:
     authentication: cookie
+    basic-auth:
+      enabled: false              # a Basic challenge on 401 makes browsers pop up their own sign-in box
     intercept-url-map-prepend-pattern-with-context-path: false
     redirect:
       enabled: false
