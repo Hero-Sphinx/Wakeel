@@ -1,7 +1,7 @@
 # One image, two roles: WAKEEL_ROLE=services runs the gRPC services and jobs,
 # WAKEEL_ROLE=agent runs the chat and dashboard API against them.
 
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
