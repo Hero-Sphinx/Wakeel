@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, money, newId, weekdays } from "../api";
+import "@fontsource-variable/caveat";
+import "../chat.css";
 
 type Business = {
   name: string;
@@ -17,7 +19,7 @@ function Rich({ text }: { text: string }) {
   const parts = text.split(/\b([A-Z0-9]{6})\b/g);
   return (
     <>
-      {parts.map((p, i) => (i % 2 === 1 && /\d/.test(p) && /[A-Z]/.test(p) ? <span key={i} className="code">{p}</span> : p))}
+      {parts.map((p, i) => (i % 2 === 1 && /\d/.test(p) && /[A-Z]/.test(p) ? <span key={i} className="slipcode">{p}</span> : p))}
     </>
   );
 }
@@ -34,7 +36,7 @@ function OpenToday({ b }: { b: Business }) {
   const open = today.some((h) => h.opens <= now.time && now.time < h.closes);
   const text = today.length === 0 ? "Closed today" : `${open ? "Open now" : "Today"}: ${today.map((h) => `${h.opens} to ${h.closes}`).join(", ")}`;
   return (
-    <p className="today">
+    <p className="room-today">
       <span className={`dot ${open ? "open" : ""}`} aria-hidden="true" />
       {text}
     </p>
@@ -113,26 +115,39 @@ export function Chat({ slug }: { slug: string }) {
   }
 
   return (
-    <main className="chat">
-      <header className="desk">
-        <h1>{business?.name ?? " "}</h1>
-        {business && <OpenToday b={business} />}
+    <main className="room">
+      <header className="room-head">
+        <div className="room-bar">
+          <a className="room-brand" href="/">Wakeel</a>
+          {messages.length > 0 && (
+            <button className="room-new" type="button" onClick={startOver} disabled={busy}>New conversation</button>
+          )}
+        </div>
+        <div className="room-id">
+          <span className="room-avatar" aria-hidden="true">{business?.name.charAt(0) ?? ""}</span>
+          <div>
+            <h1>{business?.name ?? "\u00a0"}</h1>
+            {business && <OpenToday b={business} />}
+          </div>
+        </div>
         {business && (
-          <details>
+          <details className="room-menu">
             <summary>Services and hours</summary>
-            <div className="menu small">
+            <div className="room-leaf">
+              <h2>Services</h2>
               {business.services.map((s) => (
-                <div key={s.name}>
-                  <span>{s.name}, {s.minutes} min</span>
-                  <span>{money(s.priceCents)}</span>
+                <div className="room-line" key={s.name}>
+                  <span>{s.name} <span className="muted">{s.minutes} min</span></span>
+                  <span className="room-price">{money(s.priceCents)}</span>
                 </div>
               ))}
+              <h2>Hours</h2>
               {weekdays.map((day, i) => {
                 const h = business.hours.filter((x) => x.weekday === i + 1);
                 return (
-                  <div key={day}>
+                  <div className="room-line" key={day}>
                     <span>{day}</span>
-                    <span className="muted">{h.length ? h.map((x) => `${x.opens} to ${x.closes}`).join(", ") : "Closed"}</span>
+                    <span className={h.length ? "" : "muted"}>{h.length ? h.map((x) => `${x.opens} to ${x.closes}`).join(", ") : "Closed"}</span>
                   </div>
                 );
               })}
@@ -141,59 +156,61 @@ export function Chat({ slug }: { slug: string }) {
         )}
       </header>
 
-      <div className="log" ref={logRef} aria-live="polite">
-        {messages.length === 0 && (
-          <div className="stack">
-            <div className="bubble agent">
-              Assalaamu alaykum! I'm the front desk{business ? ` for ${business.name}` : ""}. I can book, move or cancel an appointment, or answer questions about services and times.
-            </div>
-            <div className="suggestions">
-              {suggestions.map((s) => (
-                <button key={s} onClick={() => send(s)} disabled={busy}>{s}</button>
-              ))}
-            </div>
-          </div>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className={`bubble ${m.role} ${m.failed ? "failed" : ""}`}>
-            <Rich text={m.text} />
-            {m.failed && (
-              <div>
-                <button className="quiet small" onClick={() => deliver(m)} disabled={busy}>Send again</button>
+      <section className="room-sheet">
+        <div className="room-log" ref={logRef} aria-live="polite">
+          {messages.length === 0 && (
+            <div className="room-welcome">
+              <p className="msg agent">
+                Assalaamu alaykum! I'm the front desk{business ? ` for ${business.name}` : ""}. I can book, move or cancel an appointment, or answer questions about services and times.
+              </p>
+              <div className="room-suggest">
+                {suggestions.map((s) => (
+                  <button key={s} type="button" onClick={() => send(s)} disabled={busy}>{s}</button>
+                ))}
               </div>
-            )}
-          </div>
-        ))}
-        {busy && <p className="typing">Checking…</p>}
-        {notice && <p className="error" role="alert">{notice}</p>}
-      </div>
+            </div>
+          )}
+          {messages.map((m) => (
+            <div key={m.id} className={`msg ${m.role}${m.failed ? " failed" : ""}`}>
+              <Rich text={m.text} />
+              {m.failed && (
+                <div className="msg-retry">
+                  <span>Not sent.</span>
+                  <button type="button" onClick={() => deliver(m)} disabled={busy}>Send again</button>
+                </div>
+              )}
+            </div>
+          ))}
+          {busy && (
+            <p className="msg agent msg-typing" aria-label="Checking"><span /><span /><span /></p>
+          )}
+          {notice && <p className="room-error" role="alert">{notice}</p>}
+        </div>
 
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(draft);
-        }}
-      >
-        <textarea
-          aria-label="Your message"
-          placeholder="Type a message"
-          rows={1}
-          maxLength={1000}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send(draft);
-            }
+        <form
+          className="room-composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(draft);
           }}
-        />
-        <button className="primary" type="submit" disabled={busy || !draft.trim()}>Send</button>
-        {messages.length > 0 && (
-          <button className="quiet" type="button" onClick={startOver} disabled={busy} title="Start a new conversation">New</button>
-        )}
-      </form>
+        >
+          <textarea
+            aria-label="Your message"
+            placeholder="Type a message"
+            rows={1}
+            maxLength={1000}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send(draft);
+              }
+            }}
+          />
+          <button className="room-send" type="submit" disabled={busy || !draft.trim()} aria-label="Send" />
+        </form>
+      </section>
     </main>
   );
 }
