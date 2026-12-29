@@ -14,7 +14,7 @@ postgres = "42.7.8"
 embeddedPostgres = "2.2.3"
 bcrypt = "0.10.2"
 junit = "5.11.4"
-pgBinaries = "17.12.0"
+pgBinaries = "19.0.0"
 
 [libraries]
 grpc-netty = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
